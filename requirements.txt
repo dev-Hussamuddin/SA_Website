@@ -1,0 +1,6 @@
+Django>=5.2,<5.3
+mysql-connector-python>=9.7,<10
+python-dotenv>=1,<2
+pypdf>=7.2,<8
+rapidocr-onnxruntime==1.2.3
+pyspellchecker>=0.9,<1

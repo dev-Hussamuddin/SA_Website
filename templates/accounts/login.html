@@ -1,0 +1,19 @@
+{% extends 'accounts/base.html' %}{% load static %}{% block body %}
+<main class="entry"><svg class="art" viewBox="0 0 530 520" role="img" aria-labelledby="art-title">
+<title id="art-title">Manage Seating. Exam Seating made easier.</title>
+<defs><clipPath id="art-without-heading"><path clip-rule="evenodd" d="M0 0h530v520H0z M60 60h400v58H60z"/></clipPath></defs>
+<image href="{% static 'accounts/v4-login-art.png' %}" width="530" height="520" clip-path="url(#art-without-heading)"/>
+<text x="64" y="105" fill="var(--teal)" font-family="Arial, Helvetica, sans-serif" font-size="50" font-weight="700">Manage Seating</text>
+</svg>
+<section class="panel"><strong class="logo">SA</strong>
+{% if role %}<h1>Login as {{ role|title }}</h1><p>Enter your credentials to sign in</p>
+<form class="login" method="post">{% csrf_token %}
+<label for="uid">User ID</label><input id="uid" name="username" maxlength="150" autocomplete="username" placeholder="Enter user ID" required>
+<label for="pw">Password</label><div class="password"><input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required><button type="button" data-toggle aria-controls="pw" aria-pressed="false">[Show]</button></div>
+<div class="login-error" role="alert">{{ error }}</div><button class="primary">Sign in</button></form>
+<a class="back" href="{% url 'welcome' %}">&lt; Back</a>
+{% else %}<h1 class="welcome">Welcome!</h1><p>How would you like to sign in?</p>
+<nav class="choices"><a href="{% url 'signin' 'creator' %}"><span class="role-icon" aria-hidden="true"></span><span>Creator<small>Manage user accounts</small></span></a>
+<a href="{% url 'signin' 'admin' %}"><span class="role-icon" aria-hidden="true"></span><span>Admin<small>Manage seating arrangements</small></span></a>
+<a href="{% url 'signin' 'teacher' %}"><span class="role-icon" aria-hidden="true"></span><span>Teacher<small>View final arrangements</small></span></a></nav>{% endif %}
+</section></main>{% endblock %}

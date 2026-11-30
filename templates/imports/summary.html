@@ -1,0 +1,9 @@
+<h1>Import summary</h1>
+<article class="import-summary"><h2>{% if not total or issues or request.GET.unresolved %}Incomplete import{% else %}Import complete{% endif %}</h2>
+<p>{% for file in batch.importfile_set.all %}{{ file.original_name }}{% if not forloop.last %}, {% endif %}{% endfor %} · {{ batch.academic_year.label }}</p>
+{% if request.GET.unresolved %}<p>The replacement could not be matched to all original records. The affected data remains blocked.</p>{% endif %}
+<p>Classes: {{ classes|join:", "|default:"Unidentified" }}</p>
+{% if batch.kind == "timetable" %}<p>Examination dates: {{ dates|join:", "|default:"Unidentified" }}</p>{% endif %}
+<p>Detected: {{ total }} · Imported: {{ saved }} · Duplicates: {{ duplicates }} · Could not import: {{ issues|length }}</p>
+{% if issues %}<details><summary>View import errors</summary><ul>{% for row in issues %}<li>{{ row.file.original_name }} · Page {{ row.page }} · {{ row.errors|join:" " }} <a href="{% if batch.kind == 'students' %}{% url 'students:upload' %}{% else %}{% url 'exams:upload' %}{% endif %}?retry={{ batch.pk }}&amp;file={{ row.file_id }}">Retry with a corrected PDF</a></li>{% endfor %}</ul></details>{% endif %}</article>
+<div class="form-actions"><a class="primary" href="{% if batch.kind == 'students' %}{% url 'students:roster' %}{% else %}{% url 'exams:generate' %}{% endif %}">Continue</a></div>

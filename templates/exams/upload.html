@@ -1,0 +1,10 @@
+{% extends "exams/base.html" %}{% block exam_content %}
+<div data-upload-screen><h1>Upload examination timetable</h1>
+<form method="post" enctype="multipart/form-data" id="scan-timetable">{% csrf_token %}{{ form.non_field_errors }}
+<label class="year-field">Academic year{{ form.academic_year }}{{ form.academic_year.errors }}</label>
+<article class="drop-area"><h2>Upload examination timetable PDF</h2><p>Select one or more text-based, scanned or hybrid PDFs.</p>
+<label>Choose PDFs{{ form.pdf }}</label>{{ form.pdf.errors }}</article>
+<button class="primary">Scan timetable</button></form>
+</div>
+<div data-progress hidden role="status"><h1>Timetable extraction</h1><article><h2>Reading pages and identifying exam tables…</h2><progress aria-label="Scanning timetable"></progress></article></div>
+{% endblock %}

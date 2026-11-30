@@ -1,0 +1,3 @@
+{% extends "accounts/base.html" %}{% load static %}
+{% block content %}<link rel="stylesheet" href="{% static 'students/manage.css' %}"><link rel="stylesheet" href="{% static 'exams/timetable.css' %}">
+<script defer src="{% static 'exams/timetable.js' %}"></script>{% block exam_content %}{% endblock %}{% endblock %}

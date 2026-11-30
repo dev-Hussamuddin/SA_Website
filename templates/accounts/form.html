@@ -1,0 +1,10 @@
+{% extends 'accounts/base.html' %}{% block content %}
+<h1>{% if target %}Account actions{% else %}Create {{ role|title }} account{% endif %}</h1>
+<div class="{% if target %}actions{% endif %}"><form class="edit field-form" method="post">{% csrf_token %}
+{% if target %}<h2>Change password</h2>{% else %}<label>User ID<input name="username" maxlength="150" value="{{ username }}" placeholder="Enter unique ID" required></label>{% endif %}
+<label>{% if target %}New password{% else %}Password{% endif %}<input name="password" type="password" autocomplete="new-password" placeholder="Enter new password" required></label>
+<label>Confirm password<input name="confirmation" type="password" autocomplete="new-password" placeholder="Repeat password" required></label>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<div class="form-actions"><button class="primary" name="action" value="{% if target %}password{% else %}create{% endif %}">{% if target %}Save password{% else %}Create account{% endif %}</button></div></form>
+{% if target %}<form method="post">{% csrf_token %}<h2>Remove account?</h2><p>This account will lose access.</p>
+<button class="primary" name="action" value="remove">Confirm removal</button> <a class="secondary" href="{% url 'accounts' role %}">Cancel</a></form>{% endif %}</div>{% endblock %}

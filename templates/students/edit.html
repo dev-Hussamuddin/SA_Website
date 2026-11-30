@@ -1,0 +1,7 @@
+{% extends "students/base.html" %}{% block student_content %}<h1>Add or edit student</h1>
+<form method="post">{% csrf_token %}{{ form.non_field_errors }}<div class="student-grid">
+<label>Year{{ form.level }}{{ form.level.errors }}</label>
+<label>Department / Stream<select name="class_group" id="id_class_group" required><option value="">Select class</option>{% for g in groups %}<option data-level="{{ g.level }}" value="{{ g.pk }}" {% if form.class_group.value|stringformat:"s" == g.pk|stringformat:"s" %}selected{% endif %}>{{ g.department.name }} / {{ g.stream.name }} · {{ g.code }}</option>{% endfor %}</select>{{ form.class_group.errors }}</label>
+<label>Roll number{{ form.roll }}{{ form.roll.errors }}</label><label>Student name{{ form.name }}{{ form.name.errors }}</label>
+<label>Academic year{{ form.academic_year }}{{ form.academic_year.errors }}</label></div>
+<div class="form-actions"><button class="primary">Save student</button></div><p class="hint">No manual subject selection required.</p></form>{% endblock %}

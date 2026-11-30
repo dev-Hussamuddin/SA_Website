@@ -1,0 +1,108 @@
+* {box-sizing:border-box}
+:root {--cream:#f2efe8;--teal:#234e48;--field:#306762;--orange:#f15b20;font:clamp(14px,min(1.5625vw,2.09svh),20px) Arial,Helvetica,sans-serif;color:var(--teal);background:var(--cream)}
+body,h1,h2,p {margin:0}
+a,button {color:inherit;font:inherit}
+a {text-decoration:none}
+button {border:0}
+button,.primary,.secondary {display:inline-flex;align-items:center;justify-content:center;text-align:center}
+a[href],button,select,[role="button"] {cursor:pointer}
+:disabled,[aria-disabled="true"],[aria-disabled="true"] * {cursor:default}
+:focus-visible {outline:3px solid #4d87d2;outline-offset:2px}
+header {min-height:4rem;background:var(--teal);color:white;display:flex;align-items:center;justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap;padding:.6rem 6.3% .6rem 2.75%;font-size:1.35rem;font-weight:bold}
+header form {white-space:nowrap}
+header form,header button {background:none;font-size:.95rem;font-weight:normal}
+header button {padding:0}
+main {padding:1.75rem 4.1%}
+h1 {font-size:1.88rem;margin:0 0 1.35rem}
+h2 {font-size:1.3rem}
+.cards,.actions {display:grid;gap:1.1rem;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:2.25rem}
+article,.actions form {background:white;border-radius:.7rem;padding:1.25rem 1.1rem}
+article p {font-size:.82rem;color:#617773;margin:.85rem 0 1.55rem}
+.open {color:#c44210;font-size:.85rem;font-weight:bold}
+.primary,.secondary {border-radius:.45rem;background:var(--orange);color:white;font:bold .94rem Arial;padding:.7rem .9rem;min-width:11.8rem}
+.secondary {background:var(--field);min-width:7rem}
+table {margin-top:1.4rem;width:100%;table-layout:fixed;border-spacing:0 .15rem;font-size:.82rem;text-align:left}
+th,td {padding:.75rem .65rem;overflow-wrap:anywhere}
+th {background:var(--teal);color:white}
+td {background:white}
+tr:nth-child(even) td {background:#e4e9e4}
+.edit {max-width:28rem}
+.edit label {display:block;font-size:.88rem;font-weight:bold;color:#617773;margin:1.45rem 0}
+.field-form label {margin:0}
+.field-form > label,.field-form > p:has(label) {margin:18px 0 0}
+.field-form :is(input,select):not([type=hidden]) {margin-top:6px}
+.form-actions {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px;margin:18px 0 0}
+.form-actions .secondary {margin:0}
+.field-form .error {margin:12px 0 0}
+input,select {display:block;width:100%;border:0;border-radius:.45rem;background:white;color:var(--teal);font:1rem Arial;padding:.75rem;margin:.45rem 0 0}
+input::placeholder {color:inherit;opacity:1}
+select {
+    appearance:none;
+    width:100%;
+    min-width:0;
+    min-height:2.75rem;
+    border:1px solid #b8c6c2;
+    padding:.65rem 2.65rem .65rem .75rem;
+    line-height:1.35;
+    text-align:start;
+    background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10' viewBox='0 0 14 10'%3E%3Cpath d='m2 3 5 5 5-5' fill='none' stroke='%23234e48' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right .75rem center;
+    color:var(--teal);
+}
+select option {background:white;color:var(--teal)}
+select:disabled {opacity:1;color:#506960}
+@media (forced-colors:active) {select {appearance:auto;background-image:none}}
+.actions {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:2rem}
+.actions form {max-width:none;padding:1.5rem 1.25rem}
+.actions p {margin:1.5rem 0 4rem}
+.error {color:#922f15}
+.entry {width:100%;max-width:76rem;min-height:100svh;margin:auto;padding:1rem 0;display:grid;grid-template-columns:51.76% 40%;column-gap:2.64%;align-content:center;align-items:center}
+.art {display:block;width:100%;height:auto;max-height:76svh;object-fit:contain}
+.panel {min-width:0;min-height:min(38.1rem,calc(100svh - 2rem));padding:2.15rem 10.5%;border-radius:1.5rem;background:var(--teal);color:white}
+.logo {font-size:2.45rem;color:var(--orange)}
+.panel h1 {margin:1.6rem 0 .4rem;font-size:1.75rem}
+.panel .welcome {font-size:2.15rem}
+.panel p,.back {font-size:1rem}
+.choices {margin-top:2rem;display:grid;gap:1.1rem}
+.choices a {background:var(--field);border-radius:.75rem;padding:1rem;display:flex;align-items:center;gap:.8rem;font-size:1.35rem;font-weight:bold}
+.choices .role-icon {flex:none;width:2.65rem;height:3.15rem;border-radius:.5rem;background:var(--orange) url("role-person.svg") center / 1.6rem auto no-repeat}
+.choices small {display:block;font-size:.8rem;font-weight:normal;margin-top:.3rem}
+.login {margin-top:3.4rem}
+.login label {font-size:1.05rem;display:block;margin-top:1.45rem}
+.login input {background:var(--field);color:white;font-size:.95rem;min-height:2.9rem;margin-top:.7rem}
+.password {position:relative}
+.password input {padding-inline-end:4.75rem}
+.password input::-ms-reveal {display:none}
+.password button {position:absolute;inset-block:0;inset-inline-end:0;background:none;padding:0 .75rem;min-width:3rem;border-radius:.45rem}
+.login-error {min-height:3.1rem;font-size:.9rem;padding-top:.45rem;color:#ffdcbb}
+.login .primary {width:100%;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;min-height:2.5rem}
+.back {display:block;text-align:center;margin:1.2rem auto}
+.primary,.secondary {max-width:100%}
+.actions .secondary {margin-block:.3rem}
+article,.actions form {min-width:0;overflow-wrap:anywhere}
+@media (max-width:900px) {
+    .cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:700px) {
+    .entry {grid-template-columns:minmax(0,30rem);justify-content:center;padding:.75rem 1rem;row-gap:.4rem}
+    .art {width:min(54%,27svh);justify-self:center}
+    .panel {min-height:0;padding:1.4rem 7%}
+    .login {margin-top:1.6rem}
+    .cards,.actions {grid-template-columns:1fr}
+    .edit {max-width:none}
+    header {font-size:1.05rem}
+    th,td {padding:.65rem .35rem}
+}
+@media (max-height:600px) {
+    .entry {padding-block:.5rem}
+    .panel {min-height:0;padding-block:1rem}
+    .panel h1,.login,.choices {margin-top:.75rem}
+    .login label {margin-top:.65rem}
+    .login-error {min-height:1.2rem}
+    .back {margin:.6rem auto 0}
+    .choices {gap:.55rem}
+    .choices a {padding:.6rem}
+}
+@media (max-height:500px) and (min-width:560px) {
+    .entry {grid-template-columns:44% 48%;column-gap:2%}
+    .art {width:100%}
+}

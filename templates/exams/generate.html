@@ -1,0 +1,12 @@
+{% extends "exams/base.html" %}{% block exam_content %}<h1>Generate seating arrangement</h1>
+{% if notice %}<p role="status">{{ notice }}</p>{% endif %}
+<div class="student-grid"><form method="get"><label>Examination date<select name="date" data-submit {% if not dates %}disabled{% endif %}>
+<option value="" disabled {% if not selected %}selected{% endif %}>Select examination date</option>{% for d in dates %}<option value="{{ d|date:'Y-m-d' }}" {% if selected == d %}selected{% endif %}>{{ d|date:'d/m/Y' }}</option>{% endfor %}</select></label><noscript><button>Open</button></noscript></form>
+<div><strong>Exam timing</strong><div class="time-list">{% for start,end in timings %}{{ start|time:"H:i" }} – {{ end|time:"H:i" }}{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</div></div></div>
+{% if warnings %}<div class="error" role="alert">{% for warning in warnings %}<p>{{ warning }}</p>{% endfor %}</div>{% endif %}
+<table><thead><tr><th>Class</th><th>Subject</th><th>Time</th><th>Status</th></tr></thead><tbody>{% for exam in exams %}<tr>
+<td>{{ exam.class_group.code }}</td><td>{{ exam.subject.name }}</td><td>{{ exam.start|time:"H:i" }} – {{ exam.end|time:"H:i" }}</td><td{% if exam.blocked %} class="error"{% endif %}>{% if exam.blocked %}{{ exam.blocked }}{% else %}Matched · {{ exam.appearing_count }} appearing{% if exam.candidate_note %}. {{ exam.candidate_note }}.{% endif %}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4">{% if dates %}Select a confirmed examination date.{% else %}No confirmed timetable available.{% endif %}</td></tr>{% endfor %}</tbody></table>
+{% if can_continue %}<div class="form-actions"><a class="primary" href="{% url 'exams:exclusions' %}?date={{ selected|date:'Y-m-d' }}">Continue to exclusions</a></div>{% endif %}{% if current %}<details><summary>Delete current arrangement</summary>
+<p>Delete the arrangement for {{ selected|date:"d/m/Y" }}? Teachers will lose access to its publication. Admin history will be preserved.</p>
+<form method="post" action="{% url 'exams:discard' %}?date={{ selected|date:'Y-m-d' }}">{% csrf_token %}<input type="hidden" name="revision" value="{{ current.pk }}"><button name="confirm" value="delete">Confirm deletion</button></form></details>{% endif %}{% endblock %}

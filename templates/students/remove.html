@@ -1,0 +1,2 @@
+{% extends "students/base.html" %}{% block student_content %}<h1>Remove student?</h1><article><h2>{{ item.student.name }}</h2><p>{{ item.academic_year.label }} / {{ item.class_group.code }} / Roll {{ item.roll }}</p>
+<form method="post">{% csrf_token %}<button class="primary">Confirm removal</button> <a class="secondary" href="{% url 'students:roster' %}">Cancel</a></form></article>{% endblock %}

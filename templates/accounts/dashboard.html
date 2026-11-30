@@ -1,0 +1,4 @@
+{% extends 'accounts/base.html' %}{% block content %}
+<h1>{{ user.role|title }} dashboard</h1><div class="cards">{% for name,description,url in cards %}
+<article><h2>{{ name }}</h2><p>{{ description }}</p>{% if url %}<a class="open" href="{{ url }}">Open &gt;</a>{% else %}<span class="open" aria-disabled="true" title="Module pending implementation">Open &gt;</span>{% endif %}</article>
+{% endfor %}</div>{% endblock %}

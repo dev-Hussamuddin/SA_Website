@@ -1,0 +1,4 @@
+{% extends "students/base.html" %}{% block student_content %}<h1>Academic setup</h1><nav class="student-nav">{% for key,name in sections %}<a href="{% url 'students:setup-kind' key %}" {% if key == kind %}aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
+<h2>{{ title }}</h2><form method="post" class="edit field-form">{% csrf_token %}{{ form.as_p }}<div class="form-actions"><button name="action" value="save" class="primary">Save</button>
+{% if obj %}<button name="action" value="remove" class="secondary" formnovalidate>Remove</button> <a href="{% url 'students:setup-kind' kind %}">Cancel</a>{% endif %}</div></form>
+<table><thead><tr><th>{{ title }}</th><th>Action</th></tr></thead><tbody>{% for id,label in entries %}<tr><td>{{ label }}</td><td><a href="{% url 'students:setup-edit' kind id %}">Edit / Remove</a></td></tr>{% empty %}<tr><td colspan="2">No entries yet.</td></tr>{% endfor %}</tbody></table>{% endblock %}

@@ -1,0 +1,7 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}SA · Manage Seating{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'accounts/v4.css' %}"><script defer src="{% static 'accounts/forms.js' %}"></script></head>
+<body>{% block body %}<header><a href="{% url 'dashboard' user.role %}">SA &nbsp;/&nbsp; Manage Seating</a>
+<form method="post" action="{% url 'signout' %}">{% csrf_token %}{{ user.role|title }} &nbsp; | &nbsp; <button>Sign out</button></form></header>
+<main>{% block content %}{% endblock %}</main>{% endblock %}</body></html>

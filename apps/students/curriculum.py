@@ -1,0 +1,68 @@
+"""Read semester columns and major/minor combinations from annual college lists."""
+import re
+
+from apps.pdf_imports.classes import class_key
+
+
+def key(text):
+    return re.sub(r"[^a-z0-9]", "", text.casefold().replace("&","and").replace("defence","defense"))
+
+
+def semester(text):
+    # In a labelled semester field OCR often reads Roman strokes as ones.
+    text=re.sub(r"(\bsem(?:ester)?\s+)([I1l]{2,3})\b", lambda m:m[1]+"I"*len(m[2]),text,flags=re.I)
+    match=re.search(r"\bsem(?:ester)?\s*[.:-]?\s*(VIII|VII|VI|IV|V|III|II|I|[1-8])\b",text,re.I)
+    if match:
+        token=match[1].upper()
+        return int(token) if token.isdigit() else ("I","II","III","IV","V","VI","VII","VIII").index(token)+1
+
+
+def read_catalog(pages):
+    catalog=[]
+    for text in pages:
+        if not re.search(r"SUBJECT\s+SEM",text,re.I):
+            continue
+        lines=text.splitlines()
+        cls=next((class_key(line) for line in lines if class_key(line)),None)
+        active=[]
+        for line in lines:
+            markers=list(re.finditer(r"\bSEMESTER\s+(?:[IVX]+|\d+)\b",line,re.I))
+            if len(markers)>=2:
+                labels=re.split(r"\s{2,}",line[:markers[0].start()].strip())
+                active=[]
+                for i,m in enumerate(markers):
+                    entry=dict(group=cls,major=labels[0] if len(labels)==2 else "",
+                        minor=labels[1] if len(labels)==2 else "",semester=semester(m[0]),papers=[])
+                    catalog.append(entry)
+                    active.append((m.start(),markers[i+1].start() if i+1<len(markers) else None,entry))
+                continue
+            if "PRINCIPAL" in line.upper() or "PAGE " in line.upper():
+                active=[]
+            for start,end,entry in active:
+                # Alignment can vary by one character between adjacent printed rows.
+                cell=line[max(0,start-2):end-2 if end else None].strip()
+                tag=re.match(r"(?:\d+\.\s*)?([A-Za-z][A-Za-z0-9 -]{0,17})\s*:\s*(.+)",cell)
+                if tag:
+                    entry["papers"].append([re.sub(r"^EELECTIVE$","ELECTIVE",tag[1].strip().upper()),tag[2].strip()])
+                elif cell and entry["papers"]:
+                    entry["papers"][-1][1]+=" "+cell
+    return catalog
+
+
+def qualifications(row,catalog):
+    entries=[e for e in catalog if e["group"] and e["group"]==class_key(row["class_code"])]
+    labels={key(k):v for k,v in row["subjects"].items()}
+    def resolve(role):
+        value=next((key(v) for k,v in labels.items() if k.startswith(role)),"")
+        options={key(e[role]) for e in entries if e[role]}
+        if value in options:
+            return value
+        possible=[opt for opt in options if len(value)>=3 and opt.startswith(value)]
+        return possible[0] if len(possible)==1 else None
+    major,minor=resolve("major"),resolve("minor")
+    result={}
+    for e in entries:
+        if e["major"] and (key(e["major"])!=major or key(e["minor"])!=minor):
+            continue
+        result.setdefault(str(e["semester"]),[]).extend(e["papers"])
+    return result

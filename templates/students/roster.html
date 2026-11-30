@@ -1,0 +1,10 @@
+{% extends "students/base.html" %}{% block student_content %}<h1>Student management</h1>
+<form class="student-grid filters" method="get"><label>Class / year<select name="group"><option value="">All classes</option>{% for g in groups %}<option value="{{ g.pk }}" {% if request.GET.group == g.pk|stringformat:"s" %}selected{% endif %}>{{ g.code }}</option>{% endfor %}</select></label>
+<label>Search<input type="search" name="q" placeholder="Name or roll number" value="{{ request.GET.q }}"></label>
+<a class="primary" href="{% url 'students:add' %}">+ Add student</a>
+<label>Academic year<select name="year"><option value="">All years</option>{% for y in years %}<option value="{{ y.pk }}" {% if request.GET.year == y.pk|stringformat:"s" %}selected{% endif %}>{{ y.label }}</option>{% endfor %}</select></label>
+<label>Department<select name="department"><option value="">All departments</option>{% for d in departments %}<option value="{{ d.pk }}" {% if request.GET.department == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></label><button class="secondary">Search</button></form>
+<table><thead><tr><th>Roll no.</th><th>Name</th><th>Subjects</th><th>Action</th></tr></thead><tbody>{% for r in page %}
+<tr><td>{{ r.roll }}</td><td>{{ r.student.name }}<small>{{ r.class_group.code }} / {{ r.academic_year.label }}</small></td><td>{{ r.subjects }}</td><td><a href="{% url 'students:edit' r.pk %}">Edit</a> / <a href="{% url 'students:remove' r.pk %}">Remove</a></td></tr>
+{% empty %}<tr><td colspan="4">No students found.</td></tr>{% endfor %}</tbody></table>{% include "students/pager.html" %}
+<p class="hint">Permanent removal applies to students who leave college.</p><p class="hint">Subjects shown here are imported from student PDFs. New students need only basic details.</p>{% endblock %}

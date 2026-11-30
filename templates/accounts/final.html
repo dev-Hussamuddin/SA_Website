@@ -1,0 +1,7 @@
+{% extends 'accounts/base.html' %}{% block content %}<h1>Final seating arrangement</h1>
+<form method="get" class="edit"><label>Examination date<select name="date" data-date required {% if not dates %}disabled{% endif %}>
+<option value="" disabled {% if not selected %}selected{% endif %}>Select examination date</option>{% for date in dates %}
+<option value="{{ date|date:'Y-m-d' }}" {% if date == selected %}selected{% endif %}>{{ date|date:'d/m/Y' }}</option>{% endfor %}</select></label><noscript><button>Open</button></noscript></form>
+<table><thead><tr><th>Room</th><th>Class</th><th>Block</th><th>Roll numbers</th><th>Students</th></tr></thead><tbody>
+{% for key,rolls in groups %}<tr><td>{{ key.0 }}</td><td>{{ key.1 }}</td><td>{{ key.2 }}</td><td>{{ rolls|join:', ' }}</td><td>{{ rolls|length }}</td></tr>
+{% empty %}{% if not dates %}<tr><td colspan="5">No published arrangements available.</td></tr>{% elif selected %}<tr><td colspan="5">No published arrangement for this date.</td></tr>{% endif %}{% endfor %}</tbody></table>{% endblock %}

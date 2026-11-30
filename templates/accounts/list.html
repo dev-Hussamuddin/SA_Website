@@ -1,0 +1,5 @@
+{% extends 'accounts/base.html' %}{% block content %}<h1>Manage {{ role|title }} accounts</h1>
+<a class="primary" href="{% url 'account-create' role %}">+ Create account</a>
+<table><thead><tr><th>User ID</th><th>Role</th><th>Actions</th></tr></thead><tbody>{% for account in rows %}
+<tr><td>{{ account.username }}</td><td>{{ role|title }}</td><td><a href="{% url 'account-actions' role account.pk %}">Change password / Remove</a></td></tr>
+{% empty %}<tr><td colspan="3">No {{ role|title }} accounts.</td></tr>{% endfor %}</tbody></table>{% endblock %}

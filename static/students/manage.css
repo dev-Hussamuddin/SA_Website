@@ -1,0 +1,21 @@
+.student-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1rem 2rem}
+.filters {grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
+.student-grid label,.year-field {font-size:.9rem;color:var(--teal);font-weight:bold}
+.year-field {display:block;max-width:28rem}
+.student-nav {display:flex;gap:1rem;flex-wrap:wrap;margin:1.5rem 0;font-size:.95rem}
+.student-nav a,details summary,td a {text-decoration:underline;text-underline-offset:.15rem}
+.student-nav [aria-current] {font-weight:bold}
+.hint {margin:1.2rem 0;color:#506960}
+td small {display:block;margin-top:.2rem}
+.drop-area {margin:1.5rem 0}
+.drop-area input {padding:0}
+.drop-area input::file-selector-button {background:var(--orange);color:white;border:0;border-radius:.45rem;padding:.7rem 1rem;cursor:pointer}
+details summary {cursor:pointer}
+.review-detail {font-size:.82rem}
+.review-detail form,.review-detail p {margin:.8rem 0}
+.errorlist {color:#922f15}
+#id_classes label {display:flex;align-items:center;gap:.5rem;line-height:1.25rem}
+#id_classes input[type="checkbox"] {width:1.25rem;height:1.25rem;margin:0}
+@media(max-width:700px){.student-grid,.filters {grid-template-columns:1fr}.student-nav {gap:.8rem}.review-table th,.review-table td {padding:.5rem .25rem}}
+
+.import-summary { overflow-wrap: anywhere; }

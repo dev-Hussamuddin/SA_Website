@@ -1,0 +1,5 @@
+{% extends "accounts/base.html" %}{% load static %}
+{% block content %}<link rel="stylesheet" href="{% static 'students/manage.css' %}"><script defer src="{% static 'students/manage.js' %}"></script>
+{% block student_content %}{% endblock %}
+<nav class="student-nav" aria-label="Student management"><a href="{% url 'students:roster' %}">Student management</a>
+<a href="{% url 'students:upload' %}">Upload annual student data</a><a href="{% url 'students:setup' %}">Academic setup</a></nav>{% endblock %}

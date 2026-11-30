@@ -1,0 +1,6 @@
+{% extends "students/base.html" %}{% block student_content %}<h1>Upload annual student data</h1>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.non_field_errors }}
+<label class="year-field">Academic year{{ form.academic_year }}{{ form.academic_year.errors }}</label>
+<article class="drop-area"><h2>Drop student PDFs here</h2><p>Text, scanned or hybrid PDFs | Multiple files</p>
+{{ form.files }}{{ form.files.errors }}</article><button class="primary">Scan and extract</button></form>
+{% endblock %}

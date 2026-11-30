@@ -1,0 +1,22 @@
+{% extends "accounts/base.html" %}{% load static %}
+{% block content %}<link rel="stylesheet" href="{% static 'students/manage.css' %}">
+<link rel="stylesheet" href="{% static 'classrooms/manage.css' %}">
+<h1>Classroom management</h1>
+{% if notice %}<p role="status">{{ notice }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if form %}<form method="post">{% csrf_token %}<h2>{% if room %}Edit classroom{% else %}Add classroom{% endif %}</h2>{{ form.non_field_errors }}
+<div class="student-grid classroom-fields">{% for field in form %}<label>{{ field.label }}{{ field }}{{ field.errors }}</label>{% endfor %}</div>
+<div class="form-actions"><button class="primary">Save</button><a href="{% url 'classrooms:list' %}">Cancel</a>
+{% if room %}<a href="{% url 'classrooms:remove' room.pk %}">Remove classroom</a>{% endif %}</div></form>
+{% elif operation == "remove" %}<form method="post">{% csrf_token %}<h2>Remove room {{ room.number }}?</h2>
+<div class="form-actions"><button class="primary">Remove classroom</button><a href="{% url 'classrooms:list' %}">Cancel</a></div></form>
+{% else %}<nav class="student-nav"><a href="{% url 'classrooms:add' %}">Add classroom</a></nav>
+<details {% if search or floor or status %}open{% endif %}><summary>Search and filter</summary>
+<form method="get"><div class="student-grid filters"><label>Search<input name="q" value="{{ search }}"></label>
+<label>Floor<select name="floor"><option value="">All floors</option>{% for f in floors %}<option {% if f == floor %}selected{% endif %}>{{ f }}</option>{% endfor %}</select></label>
+<label>Availability<select name="availability"><option value="">All</option><option value="available" {% if status == "available" %}selected{% endif %}>Available</option><option value="unavailable" {% if status == "unavailable" %}selected{% endif %}>Unavailable</option></select></label></div>
+<div class="form-actions"><button>Apply filters</button><a href="{% url 'classrooms:list' %}">Clear</a></div></form></details>{% endif %}
+<table><thead><tr><th>Room</th><th>Benches / chairs</th><th>Availability</th><th>Action</th></tr></thead><tbody>
+{% for item in rooms %}<tr><td>{{ item.number }}<small>Floor: {{ item.floor }}</small></td><td>{{ item.capacity }}</td><td>{% if item.can_allocate %}Available{% else %}Unavailable{% endif %}</td><td>{% if item.number != "106" %}<a href="{% url 'classrooms:edit' item.pk %}">Edit</a>{% else %}Excluded{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4">No classrooms found.</td></tr>{% endfor %}</tbody></table>
+<p class="hint">Room 106 is permanently excluded from seating allocation.</p>{% endblock %}
