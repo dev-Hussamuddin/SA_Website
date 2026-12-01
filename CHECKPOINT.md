@@ -1,9 +1,13 @@
-# SA checkpoint — upload fixes in progress
+# SA checkpoint — college imports verified
 
-The isolated Chrome/MySQL retry saved 87 SYBA, 89 SYBCom and 60 SYCS enrollments. Comparison with the printed timetable and semester catalog identified 14 examinations across three dates. The corrected import separated both SYBA VSC papers and all three SYBCom co-curricular alternatives. Each upload reported zero rejected rows. On 24 October Chrome saved one exclusion, generated and previewed 235 placements, published the arrangement and retrieved the one-page PDF as Teacher. Fourteen timetable regression tests passed.
+For academic year 2026–2027, SYBA is registered under Arts / BA and SYBCOM under Commerce / BCom. The approved cleanup removed only the 40 inactive sample enrollments after comparison with the encrypted backup. Their student identities and enrollment audit history were preserved.
 
-- The development environment uses Poppler's `pdftoppm.exe` and its matching DLLs in `.venv/poppler/bin`. On another installation, provision trusted Poppler binaries and set `SA_PDFTOPPM` to the absolute executable path if needed. Also verify Windows OCR under the Django service identity.
-- Live academic setup lacked SYBA and SYBCom. Confirm and register their correct department and stream before retrying. Preserve separate BSc and CS classes.
-- Forty SYCS roll numbers conflict with names from a withdrawn sample roster. All 40 sample enrollments are inactive, have no retained supporting PDF and have no seat placements. The class/year/roll uniqueness constraint still reserves those identifiers. Any cleanup requires separate approval and a check of other historical references.
-- After the source records are resolved, verify retry warnings, candidate counts, exclusions, generation, publication and download for the affected timetable. No live repair has been applied.
-- Machine-specific tunnel settings and private verification files remain local.
+Live retries confirmed 87 SYBA, 89 SYBCOM and 60 SYCS students. Fourteen papers were confirmed across 24, 26 and 27 October 2026. The file retries reported no rejected records or remaining import warnings.
+
+Read-only generation checks found 236 eligible examination appearances on 24 October and 212 on 27 October, with 22 eligible classrooms. Generation on 26 October remains blocked pending reliable candidate evidence for 24 SYBA students for Academic Writing In Social Sciences.
+
+The local PDF renderer uses Poppler and matching DLLs under the virtual environment's poppler/bin directory. Other installations can supply the absolute executable path through SA_PDFTOPPM. Verify Windows OCR under the application identity.
+
+Private uploads, encrypted backups, local settings and verification files remain outside this checkpoint.
+
+Isolated Chrome/MySQL verification used the actual classroom configuration for 24 October. One exclusion left 235 allocated students. Preview, publication and the Teacher download of the one-page PDF passed. Live publication count remained zero.
