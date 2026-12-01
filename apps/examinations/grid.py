@@ -156,9 +156,12 @@ def grid_records(data, words, codes, original=None):
                 subject=" ".join(chunk)
                 if single and ":" in subject and len(subject.split(":",1)[0].split())<=2 and not discipline:
                     discipline,subject=(part.strip() for part in subject.split(":",1))
-                alternatives = re.split(r"(?<=\w)/\s+(?=[A-Za-z])",subject)
+                alternatives = re.split(r"(?<=\w)\s*/\s*(?=[A-Za-z])",subject) if not single and re.match(r"^CC\b",joined(content),re.I) else re.split(r"(?<=\w)/\s+(?=[A-Za-z])",subject)
                 for paper in alternatives:
-                    records.append(dict(group=code,date=day,start=start,end=end,subject=paper,semester=sem,discipline=discipline,raw=joined(content)))
+                    record=dict(group=code,date=day,start=start,end=end,subject=paper,semester=sem,discipline=discipline,raw=joined(content))
+                    if not single and len(alternatives)==1 and len(chunk)>1:
+                        record["title_lines"]=chunk
+                    records.append(record)
     for row in records:
         if re.search(r"[a-z][A-Z][a-z]|[A-Za-z]\d+[A-Za-z]",row["subject"]):
             row["uncertain"]=True

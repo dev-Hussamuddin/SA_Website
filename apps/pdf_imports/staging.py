@@ -28,8 +28,8 @@ def stage_pdfs(actor, year, files, *, kind, scan, require_printed_year=False):
                     digest.update(chunk)
             previous=ImportFile.objects.filter(withdrawn_at__isnull=True,sha256=digest.hexdigest(),batch__kind=kind,
                 batch__academic_year=year,batch__status="confirmed").order_by("-pk").first()
-            evidence="curriculum" if kind=="students" else "semester"
-            if previous and not require_printed_year and not previous.importrow_set.exclude(extracted__has_key=evidence).exists() and not previous.importrow_set.exclude(status="verified").exclude(errors=["Duplicate"]).exists():
+            # Timetable interpretation also depends on the currently available semester catalogs.
+            if previous and kind=="students" and not require_printed_year and not previous.importrow_set.exclude(extracted__has_key="curriculum").exists() and not previous.importrow_set.exclude(status="verified").exclude(errors=["Duplicate"]).exists():
                 mode=previous.format
                 records=list(previous.importrow_set.order_by("pk").values_list("page","extracted"))
             else:
