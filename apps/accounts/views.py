@@ -1,6 +1,7 @@
 from collections import defaultdict
 from datetime import date
 
+from apps.students.rolls import roll_key
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -152,6 +153,8 @@ def final(request):
     if publication:
         for row in publication.snapshot["placements"]:
             groups[row["room"], row["class_code"], row["block"], row.get("subject",""), row.get("start","")[:5], row.get("end","")[:5]].append(row["roll"])
+    for rolls in groups.values():
+        rolls.sort(key=roll_key)
     return render(request, "accounts/final.html", {"dates": dates, "selected": selected, "groups": groups.items(), "publication":publication, "versions":versions if request.user.role==Role.ADMIN else None})
 
 

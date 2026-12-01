@@ -1,4 +1,5 @@
 from collections import Counter, defaultdict
+from apps.students.rolls import roll_key
 from django import forms
 from django.core.exceptions import ValidationError
 from django.http import Http404
@@ -37,6 +38,8 @@ def summary(revision):
             k = room.number,p.exam.start
             used[k] += 1
             capacities[k] = room.capacity
+    for rolls in rows.values():
+        rolls.sort(key=roll_key)
     return dict(rows=rows.items(),periods=sorted(periods),count=statuses["allocated"]+statuses["unallocated"],
                 excluded=statuses["excluded"],unallocated=statuses["unallocated"],rooms=len({k[0] for k in used}),
                 vacant=sum(capacities.values())-sum(used.values()),blocks=revision.blocks.count(),
@@ -83,11 +86,13 @@ class ReportHeading(forms.Form):
 
 def initial_heading(revision):
     from apps.pdf_imports.models import ImportRow
-    from apps.publication.models import Publication
-    previous = Publication.objects.filter(revision__arrangement=revision.arrangement).order_by("-pk").first()
-    initial = dict(previous.snapshot.get("report_heading", {})) if previous else {}
+    from apps.publication.headings import source_heading
     exam_ids = revision.placements.values("exam_id")
     rows = ImportRow.objects.filter(supported_exam_id__in=exam_ids, file__withdrawn_at=None)
+    initial = source_heading(rows)
+    if initial:
+        return initial
+    # Ask for fresh confirmation when retained timetable pages do not establish a heading.
     semesters = {str(value) for value in rows.values_list("extracted__semester",flat=True) if value and value != "null"}
     if semesters:
         initial["semester"] = ", ".join(sorted(semesters))

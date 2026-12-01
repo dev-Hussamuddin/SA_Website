@@ -3,6 +3,7 @@ from collections import defaultdict
 from hashlib import sha256
 from itertools import groupby
 
+from apps.students.rolls import roll_key
 from django.core import signing
 from django.core.exceptions import ValidationError
 from django.db import connection, transaction
@@ -47,7 +48,7 @@ def prepare(actor, day, *, lock=False):
         omissions = set(exam.exclusion_set.values_list("enrollment_id", flat=True))
         facts.append((exam.pk, exam.academic_year_id, exam.class_group_id, exam.subject_id,
                       exam.start.isoformat(), exam.end.isoformat()))
-        for member in roster.order_by("roll", "pk"):
+        for member in sorted(roster, key=lambda member: roll_key(member.roll)):
             omitted = member.pk in omissions
             facts.append((exam.pk, member.pk, member.roll, omitted))
             if omitted:

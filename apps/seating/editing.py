@@ -1,4 +1,5 @@
 """Validated full-state draft revisions for the V4 preview editor."""
+from apps.students.rolls import roll_key
 from django import forms
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -31,7 +32,7 @@ class EditForm(forms.Form):
                                                        coerce=int, required=required, empty_value=None)
         def students(name, label, statuses):
             options = [(p.pk, f"{p.exam.class_group.code} · {p.exam.subject.name} · {p.exam.start:%H:%M} · {p.enrollment.roll}")
-                       for p in seats if p.status in statuses]
+                       for p in sorted(seats, key=lambda p: (p.exam.start, p.exam_id, roll_key(p.enrollment.roll))) if p.status in statuses]
             self.fields[name] = forms.TypedMultipleChoiceField(label=label, choices=options, coerce=int)
         if action in {"move_students", "swap_students", "split", "exclude", "restore"}:
             statuses = {"excluded"} if action == "restore" else {"allocated"} if action in {"split","swap_students"} else {"allocated","unallocated"}

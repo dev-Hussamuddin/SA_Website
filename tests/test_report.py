@@ -31,6 +31,14 @@ def sample_publication():
 
 
 class ReportTests(SimpleTestCase):
+    def test_natural_rolls_preserve_numeric_runs_and_spelling(self):
+        from apps.students.rolls import roll_key
+        rolls = ["R10-2", "11", "R2-10", "001", "2", "10", "R2-02"]
+        self.assertEqual(sorted(rolls, key=roll_key),
+                         ["001", "2", "10", "11", "R2-02", "R2-10", "R10-2"])
+        self.assertEqual(list(roll_groups(["R10-2", "R2-02", "R2-04", "R2-05"])),
+                         [("R2-02, R2-04–R2-05", 3), ("R10-2", 1)])
+
     def test_original_rolls_gaps_and_series(self):
         groups=dict(roll_groups(["P-099","P-100","P-101","P-103","A002","A001","X",
                                  "001","002","5","6","009","10"]))

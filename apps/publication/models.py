@@ -1,3 +1,4 @@
+from apps.students.rolls import roll_key
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models, transaction
 
@@ -71,7 +72,7 @@ def publish(actor, revision, *, report_heading=None):
     rows = []
     placements = revision.placements.filter(status="allocated").select_related("block__room_use__classroom", "exam__class_group",
         "exam__subject", "enrollment__student").order_by("block__number", "enrollment__roll")
-    for p in placements:
+    for p in sorted(placements, key=lambda p: (p.block.number, p.exam_id, roll_key(p.enrollment.roll))):
         room = catalog[p.block.room_use.classroom_id]
         rows.append(dict(exam=p.exam_id, start=p.exam.start.isoformat(), end=p.exam.end.isoformat(),
                          academic_year_id=p.exam.academic_year_id, class_code=p.exam.class_group.code, subject=p.exam.subject.name, roll=p.enrollment.roll,

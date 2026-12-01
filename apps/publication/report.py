@@ -6,6 +6,7 @@ from itertools import groupby
 import re
 from xml.sax.saxutils import escape
 
+from apps.students.rolls import roll_key
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4, landscape
@@ -32,14 +33,12 @@ def roll_parts(roll):
 
 
 def roll_groups(rolls):
-    series = defaultdict(list)
-    for roll in rolls:
-        (prefix, width), number = roll_parts(roll)
-        series[prefix].append((roll, number, width))
-    for prefix in sorted(series):
-        entries = sorted(series[prefix], key=lambda e: (-1 if e[1] is None else e[1],e[0]))
+    ordered = sorted(rolls, key=roll_key)
+    for prefix, group in groupby(ordered, key=lambda roll: roll_parts(roll)[0][0]):
+        entries = list(group)
         runs = []
-        for roll, number, width in entries:
+        for roll in entries:
+            (_, width), number = roll_parts(roll)
             if runs:
                 first, last, prior, pad = runs[-1]
                 # A padded series may cross 099 -> 100, but never 009 -> 10.
