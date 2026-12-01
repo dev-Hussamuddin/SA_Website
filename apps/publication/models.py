@@ -29,7 +29,7 @@ class PublicationQuerySet(models.QuerySet):
 
     def archive(self, actor, academic_year_id, date):
         actor.require_admin()
-        return self.filter(date=date, snapshot__academic_year_id=academic_year_id).order_by("-id")
+        return self.filter(models.Q(snapshot__academic_years__has_key=str(academic_year_id)) | (models.Q(snapshot__academic_year_id=academic_year_id) & ~models.Q(snapshot__has_key="academic_years")), date=date).order_by("-id")
 
     def reprint(self, actor, academic_year_id, date, publication_id):
         return self.archive(actor, academic_year_id, date).get(pk=publication_id).snapshot
@@ -54,13 +54,18 @@ class Publication(models.Model):
 
 
 @transaction.atomic
-def publish(actor, revision):
+def publish(actor, revision, *, report_heading=None):
     actor.require_admin()
+    from apps.students.models import AcademicYear
+    years = dict(AcademicYear.objects.select_for_update().filter(pk__in=revision.academic_year_ids()).order_by("pk").values_list("pk", "label"))
     day = Arrangement.objects.select_for_update().get(pk=revision.arrangement_id)
     if revision.pk != day.revisions.order_by("-number").values_list("pk", flat=True).first():
         raise ValidationError("Only the current revision can be published.")
     if revision.details.get("arrangement_deleted"):
         raise ValidationError("Generate a fresh arrangement before publication.")
+    existing = Publication.objects.filter(revision=revision).first()
+    if existing:
+        return existing
     catalog = lock_revision_rooms(revision)
     validate_revision(revision, final=True, catalog=catalog)
     rows = []
@@ -69,12 +74,13 @@ def publish(actor, revision):
     for p in placements:
         room = catalog[p.block.room_use.classroom_id]
         rows.append(dict(exam=p.exam_id, start=p.exam.start.isoformat(), end=p.exam.end.isoformat(),
-                         class_code=p.exam.class_group.code, subject=p.exam.subject.name, roll=p.enrollment.roll,
+                         academic_year_id=p.exam.academic_year_id, class_code=p.exam.class_group.code, subject=p.exam.subject.name, roll=p.enrollment.roll,
                          student_name=p.enrollment.student.name, capacity=room.capacity,
                          status=p.status, room=room.number if room else None, floor=room.floor if room else None,
                          block=p.block.number if room else None))
     return Publication.objects.create(date=day.date, revision=revision, publisher=actor, snapshot={
+        "report_heading": dict(report_heading or {}),
         "date": day.date.isoformat(), "academic_year_id": day.academic_year_id, "academic_year": day.academic_year.label,
-        "revision": revision.number, "teachers_required": revision.blocks.count(),
+        "academic_years": {str(pk): label for pk, label in years.items()}, "revision": revision.number, "teachers_required": revision.blocks.count(),
         "placements": rows,
     })

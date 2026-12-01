@@ -1,0 +1,5 @@
+{% extends "exams/base.html" %}{% block exam_content %}
+<h1>Validate and publish</h1><article><h2>Ready for final review</h2>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% else %}
+<p>OK / All appearing students allocated exactly once per exam</p><p>OK / No classroom exceeds physical capacity</p><p>OK / Maximum two classes per room</p><p>OK / Block and teacher counts recalculated</p>{% endif %}</article>
+<p>Maximum 35 students per block.</p><form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ revision.pk }}"><div class="student-grid">{% for field in form %}<label>{{ field.label }}{{ field }}{{ field.errors }}</label>{% endfor %}</div><div class="form-actions"><button class="primary" {% if error %}disabled{% endif %}>Publish final arrangement</button> <a class="secondary" href="{% url 'seating-preview' day|date:'Y-m-d' %}">Back to preview</a></div></form>{% endblock %}

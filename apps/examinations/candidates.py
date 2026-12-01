@@ -12,15 +12,17 @@ from apps.students.models import Enrollment
 def candidates(exam):
     roster=Enrollment.active().filter(academic_year_id=exam.academic_year_id,class_group_id=exam.class_group_id)
     from .models import Exam
-    peers=list(Exam.objects.filter(academic_year_id=exam.academic_year_id,class_group_id=exam.class_group_id,
+    peers=list(Exam.active().filter(academic_year_id=exam.academic_year_id,class_group_id=exam.class_group_id,
         date=exam.date,start__lt=exam.end,end__gt=exam.start).select_related("subject","source"))
+    if exam.pk not in {paper.pk for paper in peers}:
+        return roster.none(), "The timetable source has been withdrawn."
     if not roster.exists():
         return roster.none(),"No active class enrollment for this academic year"
-    rows=ImportRow.objects.filter(file__batch__academic_year_id=exam.academic_year_id,
+    rows=ImportRow.objects.filter(file__withdrawn_at__isnull=True,file__batch__academic_year_id=exam.academic_year_id,
         file__batch__status="confirmed").filter(Q(status="verified")|Q(errors=["Duplicate"]))
     metadata={}
     for paper in peers:
-        original=paper.source.extracted if paper.source_id else {}
+        original=paper.source.extracted if paper.source_id and not paper.source.file.withdrawn_at else (rows.filter(supported_exam=paper).order_by("-pk").values_list("extracted",flat=True).first() or {})
         sem=original.get("semester")
         if not sem and paper.source_id:
             recent=rows.filter(file__batch__kind="timetable",extracted__group=original.get("group"),
@@ -46,7 +48,7 @@ def candidates(exam):
     other_choices=0
     missing=defaultdict(int)
     for student in roster.select_related("student","source"):
-        original=student.source.extracted if student.source_id else {}
+        original=student.source.extracted if student.source_id and not student.source.file.withdrawn_at else {}
         data=source.get((student.roll,key(student.student.name)),original)
         assignments=data.get("subjects",{})
         direct={key(v) for v in assignments.values()} if isinstance(assignments,dict) else set()

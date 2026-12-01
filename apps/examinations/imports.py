@@ -10,6 +10,6 @@ def upload_timetable(actor, year, files):
 
 
 def confirmed_exams():
-    return Exam.objects.filter(source__status="verified", source__file__batch__kind="timetable",
+    return Exam.active().filter(source__status="verified", source__file__batch__kind="timetable",
                                source__file__batch__status="confirmed").select_related(
                                    "class_group", "subject", "academic_year")

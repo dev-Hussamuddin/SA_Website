@@ -1,0 +1,4 @@
+{% if files %}<article><h2>Uploaded PDFs</h2>
+{% for file in files %}<p style="overflow-wrap:anywhere">{{ file.original_name }} · {{ file.batch.academic_year.label }}
+<a class="secondary" href="{% url delete_route file.pk %}">{% if file.cleanup_pending %}Retry file removal{% else %}Delete{% endif %}</a></p>{% endfor %}
+</article>{% endif %}

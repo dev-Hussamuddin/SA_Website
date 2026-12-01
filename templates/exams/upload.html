@@ -7,4 +7,5 @@
 <button class="primary">Scan timetable</button></form>
 </div>
 <div data-progress hidden role="status"><h1>Timetable extraction</h1><article><h2>Reading pages and identifying exam tables…</h2><progress aria-label="Scanning timetable"></progress></article></div>
+{% include "imports/files.html" with delete_route="exams:delete-pdf" %}
 {% endblock %}

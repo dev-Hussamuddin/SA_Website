@@ -1,5 +1,8 @@
 """Locate ruled cells in a rendered timetable and assign OCR words by position."""
+import os
 import re
+import shutil
+import sys
 import subprocess
 from statistics import median
 import tempfile
@@ -113,13 +116,13 @@ def grid_records(data, words, codes, original=None):
     if single:
         for _,line in lines(0,width,0,columns[0][2][0]):
             if key:=class_key(line):
-                group=known.get(key,"")
+                group=known.get(key,key)
     def overlapping(col,y):
         return next((joined(cell(col,i)) for i in range(len(col[2])-1) if col[2][i]<=y<col[2][i+1]),"")
     records=[]
     categories=re.compile(r"^(?:AEC|VEC|IKS|OE|SEC|VSC|CC|Major|Minor)[ .:]*$",re.I)
     for j,col in enumerate(columns[2:] if single else columns[1:],2 if single else 1):
-        code=group if single else known.get(class_key(headers[j]),"")
+        code=group if single else known.get(class_key(headers[j]),class_key(headers[j]))
         for i in range(1,len(col[2])-1):
             y=(col[2][i]+col[2][i+1])/2
             date_cell=overlapping(columns[0],y)
@@ -162,18 +165,29 @@ def grid_records(data, words, codes, original=None):
     return records
 
 
+def renderer():
+    """Resolve Poppler under the same environment as the Django worker."""
+    configured = os.environ.get("SA_PDFTOPPM")
+    local = Path(sys.prefix) / "poppler" / "bin" / "pdftoppm.exe"
+    executable = configured or (local if local.is_file() else shutil.which("pdftoppm"))
+    if not executable or not Path(executable).is_absolute() or not Path(executable).is_file():
+        from django.core.exceptions import ValidationError
+        raise ValidationError("Configure SA_PDFTOPPM with the full path to the installed Poppler pdftoppm executable.")
+    return str(executable)
+
+
 def read_grid(path,page,codes):
     from .ocr_match import combine
     from apps.students.scanning import ocr_words
     with tempfile.TemporaryDirectory() as directory:
         prefix=Path(directory)/"page"
-        subprocess.run(["pdftoppm","-f",str(page),"-l",str(page),"-scale-to","1100","-gray","-singlefile",
+        subprocess.run([renderer(),"-f",str(page),"-l",str(page),"-scale-to","1100","-gray","-singlefile",
                         str(path),str(prefix)],check=True,capture_output=True,timeout=45)
         data=prefix.with_suffix(".pgm").read_bytes()
         width,height,columns=geometry(data)
         if len(columns)<2:
             return None
-        subprocess.run(["pdftoppm","-f",str(page),"-l",str(page),"-scale-to","2400","-singlefile","-png",
+        subprocess.run([renderer(),"-f",str(page),"-l",str(page),"-scale-to","2400","-singlefile","-png",
                         str(path),str(prefix)],check=True,capture_output=True,timeout=45)
         import cv2
         from .column_ocr import column_ocr

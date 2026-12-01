@@ -3,6 +3,11 @@ from django.db import models
 
 
 class Exam(models.Model):
+    @classmethod
+    def active(cls):
+        retained = cls.objects.filter(support_rows__isnull=False, support_rows__file__withdrawn_at__isnull=True)
+        return cls.objects.filter(models.Q(source__file__withdrawn_at__isnull=True) | models.Q(pk__in=retained.values("pk")))
+
     academic_year = models.ForeignKey("students.AcademicYear", on_delete=models.PROTECT)
     date = models.DateField(db_index=True)
     start = models.TimeField()

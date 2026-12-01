@@ -1,0 +1,6 @@
+<h1>Delete PDF</h1>
+<article><h2>{{ file.original_name }}</h2><p>{{ file.batch.academic_year.label }}</p>
+<p>Delete this file and withdraw records supported only by this PDF from active use?</p>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form method="post">{% csrf_token %}<div class="form-actions"><button class="primary" name="confirm" value="delete">Delete PDF</button>
+<a class="secondary" href="{% url upload %}">Cancel</a></div></form></article>

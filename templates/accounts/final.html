@@ -3,5 +3,7 @@
 <option value="" disabled {% if not selected %}selected{% endif %}>Select examination date</option>{% for date in dates %}
 <option value="{{ date|date:'Y-m-d' }}" {% if date == selected %}selected{% endif %}>{{ date|date:'d/m/Y' }}</option>{% endfor %}</select></label><noscript><button>Open</button></noscript></form>
 <table><thead><tr><th>Room</th><th>Class</th><th>Block</th><th>Roll numbers</th><th>Students</th></tr></thead><tbody>
-{% for key,rolls in groups %}<tr><td>{{ key.0 }}</td><td>{{ key.1 }}</td><td>{{ key.2 }}</td><td>{{ rolls|join:', ' }}</td><td>{{ rolls|length }}</td></tr>
-{% empty %}{% if not dates %}<tr><td colspan="5">No published arrangements available.</td></tr>{% elif selected %}<tr><td colspan="5">No published arrangement for this date.</td></tr>{% endif %}{% endfor %}</tbody></table>{% endblock %}
+{% for key,rolls in groups %}<tr><td>{{ key.0 }}</td><td>{{ key.1 }}{% if key.3 %}<br>{{ key.3 }} · {{ key.4 }} – {{ key.5 }}{% endif %}</td><td>{{ key.2 }}</td><td>{{ rolls|join:', ' }}</td><td>{{ rolls|length }}</td></tr>
+{% empty %}{% if not dates %}<tr><td colspan="5">No published arrangements available.</td></tr>{% elif selected %}<tr><td colspan="5">No published arrangement for this date.</td></tr>{% endif %}{% endfor %}</tbody></table>
+{% if publication %}<div class="form-actions"><a class="primary" href="{% url 'download-report' selected|date:'Y-m-d' publication.pk %}">Download PDF</a></div>{% endif %}
+{% if versions %}<details><summary>Publication history</summary>{% for v in versions %}<p><a href="?date={{ v.date|date:'Y-m-d' }}&amp;version={{ v.pk }}">{{ v.published_at }} · Revision {{ v.snapshot.revision }}</a></p>{% endfor %}</details>{% endif %}{% endblock %}

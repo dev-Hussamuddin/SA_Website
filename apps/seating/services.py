@@ -1,4 +1,4 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -6,6 +6,7 @@ from django.db import transaction
 from apps.examinations.models import Exam
 from apps.classrooms.models import Classroom
 from .models import Arrangement, Revision
+from . import policy
 
 
 def lock_revision_rooms(revision):
@@ -41,6 +42,10 @@ def validate_revision(revision, *, final=False, catalog=None):
     blocks = list(revision.blocks.select_related("room_use").order_by("number"))
     if [b.number for b in blocks] != list(range(1, len(blocks) + 1)):
         raise ValidationError("Day block numbers must be continuous from 1.")
+    if any(count > policy.MAX_ROOM_BLOCKS for count in Counter(b.room_use_id for b in blocks).values()):
+        raise ValidationError("A classroom may have at most three blocks at the same start time.")
+    scheduled_rooms = defaultdict(list)
+    third_blocks = []
     counts = defaultdict(int)
     occupancy = defaultdict(list)
     student_times = defaultdict(list)
@@ -60,7 +65,7 @@ def validate_revision(revision, *, final=False, catalog=None):
             raise ValidationError("A student has overlapping seat reservations.")
     for block in blocks:
         block.clean()
-        if counts[block.pk] > revision.exceptional_max or (final and not counts[block.pk]):
+        if counts[block.pk] > min(revision.normal_max, policy.MAX_BLOCK_SIZE) or (final and not counts[block.pk]):
             raise ValidationError("Block exceeds its maximum or is empty at publication.")
     previous_end = {}
     for room in sorted(rooms, key=lambda r: (r.classroom_id, r.start)):
@@ -77,10 +82,29 @@ def validate_revision(revision, *, final=False, catalog=None):
         if room.classroom_id in previous_end and previous_end[room.classroom_id] > room.start:
             raise ValidationError("Room is occupied until its last examination ends.")
         previous_end[room.classroom_id] = max(e.end for e in exams)
-    exams = Exam.objects.filter(date=revision.arrangement.date, academic_year=revision.arrangement.academic_year)
-    if final or revision.action=="generate":
+        scheduled_rooms[room.classroom_id].append((room.start,previous_end[room.classroom_id]))
+        occupied_blocks = [b for b in blocks if b.room_use_id == room.pk and counts[b.pk]]
+        if len(occupied_blocks) == policy.MAX_ROOM_BLOCKS:
+            third_blocks.append((room, occupied_blocks[-1]))
+    if third_blocks:
+        barred = set(revision.details.get("unavailable_rooms", []))
+        available = [r for r in Classroom.objects.filter(available=True) if r.can_allocate() and r.pk not in barred]
+        for room, block in third_blocks:
+            earliest_end = min(block.placements.values_list("exam__end", flat=True))
+            for alternative in available:
+                intervals = scheduled_rooms[alternative.pk]
+                if not any(start < earliest_end and room.start < end for start,end in intervals):
+                    raise ValidationError("Use the remaining suitable classrooms before a third block.")
+
+    exams = Exam.active().filter(date=revision.arrangement.date, academic_year_id__in=revision.academic_year_ids())
+    if final or revision.action=="generate" or "edited_from" in revision.details:
         from apps.examinations.readiness import candidate_warning, import_warnings
-        warnings=import_warnings(revision.arrangement.date,{revision.arrangement.academic_year_id})
+        warnings=import_warnings(revision.arrangement.date,set(revision.academic_year_ids()))
+        if "academic_year_ids" in revision.details:
+            from apps.examinations.imports import confirmed_exams
+            current_years = set(confirmed_exams().filter(date=revision.arrangement.date).values_list("academic_year_id", flat=True))
+            if current_years != set(revision.academic_year_ids()):
+                warnings.append("The academic years scheduled for this date changed. Generate a fresh draft.")
         if not exams.exists():
             warnings.append("No examinations are scheduled for the selected date and academic year.")
         for exam in exams:
@@ -100,7 +124,7 @@ def validate_revision(revision, *, final=False, catalog=None):
     appearing = {key for key, status in recorded.items() if status != "excluded"}
     if expected != appearing:
         raise ValidationError("Draft must account for all appearing students in the selected day's exams.")
-    if final and not recorded:
+    if final and not any(status == "allocated" for status in recorded.values()):
         raise ValidationError("An empty arrangement cannot be published.")
 
 
@@ -118,6 +142,8 @@ def record_revision(actor, arrangement, expected_number, action, write_state, *,
         if action!="generate":
             raise ValidationError("Generate a fresh arrangement before editing.")
         previous=None
+    if previous and "academic_year_ids" in previous.details:
+        details = dict(details or {}, academic_year_ids=previous.academic_year_ids())
     for field in ("preferred_size", "normal_max", "exceptional_max", "class_limit", "prefer_same_floor", "minimize_rooms", "shuffle_using_history"):
         if previous:
             settings.setdefault(field, getattr(previous, field))

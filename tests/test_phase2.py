@@ -226,8 +226,8 @@ class FoundationTests(TestCase):
                 academic_year=self.year, class_group=self.group, roll=str(roll)))
         spare = Classroom.objects.create(number="SPARE", floor="1", capacity=6)
         for total, capacity, second, remainder in (
-            (60, 66, 30, 0), (63, 66, 33, 0), (65, 66, 35, 0), (66, 66, 36, 0),
-            (66, 64, 34, 2), (66, 62, 32, 4), (66, 60, 30, 6),
+            (60, 66, 30, 0), (63, 66, 33, 0), (65, 66, 35, 0), (66, 66, 30, 6),
+            (66, 64, 30, 6), (66, 62, 30, 6), (66, 60, 30, 6),
         ):
             with self.subTest(total=total, capacity=capacity), transaction.atomic():
                 self.room.capacity = capacity
@@ -248,7 +248,7 @@ class FoundationTests(TestCase):
                         offset += count
                 revision = record_revision(self.admin, self.day, 0, "generate", write_example)
                 validate_revision(revision, final=True)
-                if second == 36:
+                if second == 35:
                     seat = revision.placements.filter(block__number=1).first()
                     seat.block = revision.blocks.get(number=2)
                     seat.save()

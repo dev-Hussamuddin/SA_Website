@@ -3,6 +3,7 @@ from collections import Counter
 from datetime import date, time
 from hashlib import sha256
 import re
+import unicodedata
 
 from django.core.exceptions import ValidationError
 from django.db import DataError, IntegrityError, transaction
@@ -18,6 +19,11 @@ def normalized(value):
     return " ".join(value.casefold().split())
 
 
+def name_key(value):
+    value = unicodedata.normalize("NFC", value).casefold()
+    return " ".join(value.translate(str.maketrans({"’": "'", "‐": "-", "‑": "-", ".": " "})).split())
+
+
 def save_student(batch, row, group):
     data = row.extracted
     roll, name = (data.get(key, "").strip() for key in ("roll", "name"))
@@ -25,11 +31,15 @@ def save_student(batch, row, group):
         raise ValidationError("A reliable student name and roll number are required.")
     prior = Enrollment.objects.filter(academic_year=batch.academic_year,class_group=group,roll=roll).select_related("student").first()
     if prior:
-        if normalized(prior.student.name)!=normalized(name):
-            raise ValidationError("An existing enrollment has a different name for this class and roll.")
-        return False
+        if name_key(prior.student.name)!=name_key(name):
+            raise ValidationError(f"{group.code} roll {roll} already has a different student name. Verify the original roster before correcting the enrollment.")
+        restored = bool(prior.source_id and prior.source.file.withdrawn_at and not Enrollment.active().filter(pk=prior.pk).exists())
+        row.supported_enrollment = prior
+        row.save(update_fields=["supported_enrollment"])
+        return restored
     student=Student.objects.create(name=name)
-    Enrollment.objects.create(student=student,academic_year=batch.academic_year,class_group=group,roll=roll,source=row)
+    row.supported_enrollment = Enrollment.objects.create(student=student,academic_year=batch.academic_year,class_group=group,roll=roll,source=row)
+    row.save(update_fields=["supported_enrollment"])
     return True
 
 
@@ -63,8 +73,12 @@ def save_exam(batch,row,group):
     if prior:
         if prior.end!=end:
             raise ValidationError("A previously saved paper has a different end time.")
-        return False
-    Exam.objects.create(**lookup,end=end,source=row)
+        restored = bool(prior.source_id and prior.source.file.withdrawn_at and not Exam.active().filter(pk=prior.pk).exists())
+        row.supported_exam = prior
+        row.save(update_fields=["supported_exam"])
+        return restored
+    row.supported_exam = Exam.objects.create(**lookup,end=end,source=row)
+    row.save(update_fields=["supported_exam"])
     return True
 
 
@@ -90,6 +104,8 @@ def finish(batch,actor):
                 if row.extracted.get("file_error"):
                     raise ValidationError(row.extracted["file_error"])
                 if len(matches)!=1:
+                    if not matches and key:
+                        raise ValidationError(f"Class {key} is not registered. Verify its Academic setup record and retry.")
                     raise ValidationError("Unable to identify one registered class.")
                 row.status="verified"
                 row.reviewed_by=actor
@@ -171,7 +187,7 @@ def reconcile_retry(previous, current, file_id=None):
 
 def incomplete_for(exam):
     """Resolve a prior failure only when a later valid upload identifies the same row."""
-    rows=ImportRow.objects.filter(file__batch__academic_year_id=exam.academic_year_id,status="rejected").select_related("file__batch")
+    rows=ImportRow.objects.filter(file__withdrawn_at__isnull=True,file__batch__academic_year_id=exam.academic_year_id,status="rejected").select_related("file__batch")
     for row in rows:
         if row.errors==["Duplicate"] or not row.errors:
             continue
@@ -181,7 +197,7 @@ def incomplete_for(exam):
             continue
         if data.get("date") and re.fullmatch(r"\d{4}-\d{2}-\d{2}",data["date"]) and data["date"]!=exam.date.isoformat():
             continue
-        if ImportRow.objects.filter(file__batch__academic_year_id=exam.academic_year_id,corrected__resolves_row=row.pk).exists():
+        if ImportRow.objects.filter(file__withdrawn_at__isnull=True,file__batch__academic_year_id=exam.academic_year_id,corrected__resolves_row=row.pk).exists():
             continue
         return True
     return False

@@ -63,6 +63,10 @@ def parse_page(text, codes, current_class):
         if re.search(r"\broll\s*(?:no\.?|number)?\s+(?:student\s+)?name\b", line, re.I):
             continue
         heading = re.sub(r"^class\s*[:\-]\s*", "", line, flags=re.I)
+        from apps.pdf_imports.classes import class_key
+        if key := class_key(heading):
+            current_class = key
+            continue
         if heading.casefold() in codes:
             current_class = codes[heading.casefold()]
             continue
@@ -97,8 +101,7 @@ def roster_page(text, codes):
     if mother < 0:
         return None
     headings = {class_key(line) for line in lines[:header]} - {""}
-    matches = [code for code in codes.values() if class_key(code) in headings]
-    group = matches[0] if len(matches) == 1 else ""
+    group = next(iter(headings)) if len(headings) == 1 else ""
     columns = [(m.start(), m.group().title()) for m in re.finditer(
         r"Major|Minor|Co-Curricular|Elective|VSC|SEC|AEC|OE|DSE|VEC|IKS", label, re.I)]
     rows = []

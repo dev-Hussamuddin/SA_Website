@@ -57,7 +57,7 @@ class StudentHistory(models.Model):
 class Enrollment(models.Model):
     @classmethod
     def active(cls):
-        return cls.objects.exclude(pk__in=StudentHistory.objects.filter(event="withdrawn").values("enrollment_key"))
+        return cls.objects.filter(models.Q(source__file__withdrawn_at__isnull=True) | models.Q(pk__in=cls.objects.filter(support_rows__file__withdrawn_at__isnull=True, support_rows__isnull=False).values("pk"))).exclude(pk__in=StudentHistory.objects.filter(event="withdrawn").values("enrollment_key"))
 
     student = models.ForeignKey(Student, on_delete=models.PROTECT)
     academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT)

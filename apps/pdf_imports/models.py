@@ -23,6 +23,9 @@ class ImportBatch(models.Model):
 class ImportFile(models.Model):
     batch = models.ForeignKey(ImportBatch, on_delete=models.PROTECT)
     original_name = models.CharField(max_length=255)
+    withdrawn_at = models.DateTimeField(null=True, blank=True)
+    withdrawn_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
+    cleanup_pending = models.BooleanField(default=False)
     storage_key = models.CharField(max_length=512)
     sha256 = models.CharField(max_length=64, db_index=True)
     format = models.CharField(max_length=12, default="unknown", choices=[(s, s) for s in ("unknown", "text", "scanned", "hybrid")])
@@ -30,6 +33,8 @@ class ImportFile(models.Model):
 
 class ImportRow(models.Model):
     file = models.ForeignKey(ImportFile, on_delete=models.PROTECT)
+    supported_enrollment = models.ForeignKey("students.Enrollment", null=True, blank=True, related_name="support_rows", on_delete=models.PROTECT)
+    supported_exam = models.ForeignKey("examinations.Exam", null=True, blank=True, related_name="support_rows", on_delete=models.PROTECT)
     page = models.PositiveIntegerField()
     extracted = models.JSONField()
     corrected = models.JSONField(default=dict, blank=True)

@@ -53,7 +53,8 @@ def upload(request):
             return response
         except ValidationError as exc:
             form.add_error(None, exc)
-    return render(request, "exams/upload.html", {"form": form})
+    from apps.pdf_imports.withdrawal import listed_files
+    return render(request, "exams/upload.html", {"form": form, "files": listed_files("timetable")})
 
 
 @admin_only
@@ -88,6 +89,7 @@ def generate(request):
     dates=set(confirmed.values_list("date",flat=True))|evidence_dates()|set(Arrangement.objects.values_list("date",flat=True))
     current=Revision.objects.filter(arrangement__date=day).order_by("-number").first() if day else None
     return render(request, "exams/generate.html", {"selected":day,"exams":exams,"warnings":warnings,
+        "unallocated": current.placements.filter(status="unallocated").select_related("exam__class_group","exam__academic_year","exam__subject","enrollment").order_by("exam__start","exam_id","enrollment__roll") if current else [],
         "notice":request.session.pop("arrangement_notice",""),
         "can_continue":bool(exams) and not warnings and not any(e.blocked for e in exams),
         "current":current if current and not current.details.get("arrangement_deleted") else None,
@@ -134,7 +136,27 @@ def exclusions(request):
             paper = papers[0]
     error = ""
     raw = None
-    if request.method == "POST":
+    generation_token = ""
+    if request.method == "POST" and request.POST.get("generation") in {"preview", "confirm"}:
+        from apps.seating.generation import generate_day, prepare
+        try:
+            if request.POST["generation"] == "preview":
+                plan = prepare(request.user, day)
+                generation_token = signing.dumps([request.user.pk, plan["digest"]], salt="sa-generate-day")
+            elif request.POST.get("final") != "yes":
+                raise ValidationError("Confirm the exclusion preview before generating.")
+            else:
+                revision = generate_day(request.user, day, request.POST.get("generation_token", ""))
+                unallocated = revision.placements.filter(status="unallocated").count()
+                request.session["arrangement_notice"] = (
+                    f"Draft generated: {revision.blocks.count()} blocks, {unallocated} unallocated. "
+                    "The draft is visible only to Admin.")
+                from django.urls import reverse
+                return redirect("seating-preview", day=day.isoformat())
+        except ValidationError as exc:
+            error = " ".join(exc.messages)
+
+    if request.method == "POST" and not request.POST.get("generation"):
         if not paper or paper.needs_candidate_mapping() or incomplete_for(paper):
             raise Http404
         raw = request.POST.get("rolls", "")
@@ -170,6 +192,6 @@ def exclusions(request):
         "selected":day, "groups":groups, "group":group, "papers":papers, "paper":paper,
         "rolls":raw if raw is not None else ", ".join(roll for _,roll in saved),
         "version":signing.dumps([paper.pk, sorted(pk for pk,_ in saved)], salt="sa-exclusions") if paper else "",
-        "preview":Exclusion.objects.filter(exam__in=exams).select_related("exam__class_group","exam__subject","enrollment")
+        "generation_token": generation_token, "preview":Exclusion.objects.filter(exam__in=exams).select_related("exam__class_group","exam__subject","enrollment")
             .order_by("exam__start","exam_id","enrollment__roll"), "error":error,
     })

@@ -1,8 +1,10 @@
 from django.urls import path
 from . import views
+from apps.pdf_imports.withdrawal import delete_pdf
 
 app_name = "students"
 urlpatterns = [
+    path("pdf/<int:pk>/delete/", delete_pdf, {"kind": "students"}, name="delete-pdf"),
     path("<int:pk>/summary/", views.import_summary, name="summary"),
     path("", views.roster, name="roster"),
     path("add/", views.edit, name="add"),

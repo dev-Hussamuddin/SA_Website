@@ -14,7 +14,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from apps.publication.models import Publication
 from .models import Account, Role, manage_account
-from .throttle import admit_login
+from .throttle import ThrottleUnavailable, admit_login
 
 
 def private(view):
@@ -41,7 +41,12 @@ def signin(request, role):
     status = 200
     if request.method == "POST":
         username = request.POST.get("username", "").strip()
-        if not admit_login(request.META.get("REMOTE_ADDR", ""), username):
+        try:
+            allowed = admit_login(request.META.get("REMOTE_ADDR", ""), username)
+        except ThrottleUnavailable:
+            return render(request, "accounts/login.html", {"role": role,
+                "error": "Sign-in is temporarily unavailable. Please try again later."}, status=503)
+        if not allowed:
             error, status = "Too many attempts. Try again later.", 429
         else:
             user = authenticate(request, username=username, password=request.POST.get("password", ""))
@@ -74,7 +79,7 @@ def dashboard(request, role):
                      ("Classrooms", "Benches and availability", reverse("classrooms:list")),
                      ("Teacher accounts", "Create and remove accounts", teacher_list),
                      ("Generate SA", "Select date and exclusions", reverse("exams:generate")),
-                     ("Preview & edit", "Review draft allocation", None),
+                     ("Preview & edit", "Review draft allocation", reverse("exams:generate")),
                      ("Final arrangement", "View approved output", final)],
         Role.TEACHER: [("Final arrangement", "View Admin-approved seating only", final)],
     }
@@ -135,9 +140,31 @@ def final(request):
         selected = date.fromisoformat(raw) if raw else None
     except ValueError:
         raise Http404
-    publication = Publication.objects.visible(request.user, selected).first() if selected else None
+    versions = Publication.objects.visible(request.user, selected) if selected else Publication.objects.none()
+    if "version" in request.GET and request.user.role == Role.ADMIN:
+        version = request.GET["version"]
+        if not version.isascii() or not version.isdecimal() or len(version)>18:
+            raise Http404
+        publication = get_object_or_404(versions, pk=version)
+    else:
+        publication = versions.first()
     groups = defaultdict(list)
     if publication:
         for row in publication.snapshot["placements"]:
-            groups[row["room"], row["class_code"], row["block"]].append(row["roll"])
-    return render(request, "accounts/final.html", {"dates": dates, "selected": selected, "groups": groups.items()})
+            groups[row["room"], row["class_code"], row["block"], row.get("subject",""), row.get("start","")[:5], row.get("end","")[:5]].append(row["roll"])
+    return render(request, "accounts/final.html", {"dates": dates, "selected": selected, "groups": groups.items(), "publication":publication, "versions":versions if request.user.role==Role.ADMIN else None})
+
+
+@private
+@require_GET
+def download_report(request, day, version):
+    from django.http import HttpResponse
+    from apps.publication.report import render_publication
+    try:
+        selected = date.fromisoformat(day)
+    except ValueError:
+        raise Http404 from None
+    publication = get_object_or_404(Publication.objects.visible(request.user,selected),pk=version)
+    response = HttpResponse(render_publication(publication),content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="SA-{selected.isoformat()}-v{publication.pk}.pdf"'
+    return response

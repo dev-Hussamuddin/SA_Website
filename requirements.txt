@@ -4,3 +4,4 @@ python-dotenv>=1,<2
 pypdf>=7.2,<8
 rapidocr-onnxruntime==1.2.3
 pyspellchecker>=0.9,<1
+reportlab>=4.5,<5

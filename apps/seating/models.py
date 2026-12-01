@@ -7,7 +7,19 @@ class Arrangement(models.Model):
     academic_year = models.ForeignKey("students.AcademicYear", on_delete=models.PROTECT)
 
 
+class ArrangementYear(models.Model):
+    arrangement = models.ForeignKey(Arrangement, on_delete=models.PROTECT, related_name="year_memberships")
+    academic_year = models.ForeignKey("students.AcademicYear", on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["arrangement", "academic_year"], name="unique_arrangement_year")]
+
+
 class Revision(models.Model):
+    def academic_year_ids(self):
+        return self.details.get("academic_year_ids", [self.arrangement.academic_year_id])
+
+
     arrangement = models.ForeignKey(Arrangement, related_name="revisions", on_delete=models.PROTECT)
     number = models.PositiveIntegerField()
     based_on = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT)
@@ -86,7 +98,7 @@ class Placement(models.Model):
         ):
             raise ValidationError("Student does not belong to the scheduled class and year.")
         if self.exam_id and self.revision_id and (
-            self.exam.date != self.revision.arrangement.date or self.exam.academic_year_id != self.revision.arrangement.academic_year_id
+            self.exam.date != self.revision.arrangement.date or self.exam.academic_year_id not in self.revision.academic_year_ids()
         ):
             raise ValidationError("Exam falls outside the selected day or academic year.")
         if self.block_id and (self.block.revision_id != self.revision_id or self.block.room_use.start != self.exam.start):

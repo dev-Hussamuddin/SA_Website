@@ -1,0 +1,18 @@
+{% extends "exams/base.html" %}{% load static %}{% block exam_content %}
+<link rel="stylesheet" href="{% static 'exams/preview.css' %}">
+<h1>Seating arrangement preview{% if edit %} - Manual Edit{% endif %}</h1>
+<p>{{ day|date:"d/m/Y" }} | {% for start,end in periods %}{{ start|time:"H:i" }} – {{ end|time:"H:i" }}{% if not forloop.last %}, {% endif %}{% endfor %} | {% if revision.publication %}Published version{% else %}Draft - not visible to teachers{% endif %}</p>
+<div class="preview-stats"><article><strong>{{ count }} students</strong><small>{{ excluded }} excluded</small></article><article><strong>{{ rooms }} classrooms</strong><small>{{ vacant }} vacant benches across room sessions</small></article><article><strong>{{ blocks }} blocks</strong><small>{{ blocks }} teachers required</small></article></div>
+<div {% if edit %}class="preview-editor"{% endif %}><section>
+<div class="preview-table"><table><thead><tr><th>Room</th><th>Block</th><th>Class</th><th>Subject</th><th>Roll numbers</th><th>Count</th></tr></thead><tbody>
+{% for key,rolls in rows %}<tr><td>{{ key.0 }}</td><td>{{ key.1|default:"—" }}</td><td>{{ key.2 }}</td><td>{{ key.3 }}<small>{{ key.4|time:"H:i" }} – {{ key.5|time:"H:i" }}</small></td><td>{{ rolls|join:", " }}</td><td>{{ rolls|length }}</td></tr>{% endfor %}</tbody></table></div>
+{% if not edit %}<p>{% for room,start,n,total in usage %}Room {{ room }} ({{ start|time:"H:i" }}): {{ n }} / {{ total }} benches {% if not forloop.last %}| {% endif %}{% endfor %}</p>
+<article><h2>Validation summary</h2>{% if validation %}<p class="error">{{ validation }}</p>{% else %}All appearing students allocated / No duplicates / Room capacity respected{% endif %}</article>{% endif %}
+{% if form %}<article><h2>Selected tool: {{ label }}</h2><form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ revision.pk }}"><div class="student-grid">{% for field in form %}<label>{{ field.label }}{{ field }}{{ field.errors }}</label>{% endfor %}</div><div class="form-actions"><button class="primary">Apply change</button><a class="secondary" href="?edit=1">Cancel</a></div></form></article>{% endif %}
+{% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}</section>
+{% if edit %}<article class="tool-list"><h2>Editing tools</h2>{% for id,title in tools %}<a href="?tool={{ id }}">{{ title }}</a>{% endfor %}</article>{% endif %}</div>
+<div class="preview-actions">{% if edit %}
+<form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ revision.pk }}"><button class="secondary" formaction="?tool=undo" {% if not revision.details.undo %}disabled{% endif %}>Undo</button> <button class="secondary" formaction="?tool=redo" {% if not revision.details.redo %}disabled{% endif %}>Redo</button> <button class="secondary" formaction="?tool=reset">Reset draft</button></form>
+{% else %}<a class="secondary" href="?tool=move_blocks">Manual Edit</a>{% endif %}
+<a class="primary" href="{% url 'seating-publish' day|date:'Y-m-d' %}">Confirm &amp; Publish</a></div>
+{% endblock %}

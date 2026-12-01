@@ -43,7 +43,10 @@ def roster(request):
         rows = rows.filter(Q(student__name__icontains=search) | Q(roll__icontains=search))
     page = Paginator(rows.order_by("class_group__code", "roll", "pk"), 50).get_page(request.GET.get("page"))
     for row in page:
-        row.subjects = (row.source.corrected or row.source.extracted).get("subjects", "") if row.source_id else ""
+        source = row.source
+        if source and source.file.withdrawn_at:
+            source = row.support_rows.filter(file__withdrawn_at=None).order_by("-pk").first()
+        row.subjects = (source.corrected or source.extracted).get("subjects", "") if source else ""
     params = request.GET.copy()
     params.pop("page", None)
     return render(request, "students/roster.html", dict(page=page, params=params.urlencode(),
@@ -147,7 +150,8 @@ def upload(request):
             return response
         except ValidationError as error:
             form.add_error(None, " ".join(error.messages))
-    return render(request, "students/upload.html", {"form": form})
+    from apps.pdf_imports.withdrawal import listed_files
+    return render(request, "students/upload.html", {"form": form, "files": listed_files("students")})
 
 
 @admin_only

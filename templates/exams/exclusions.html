@@ -6,5 +6,11 @@
 <label>Examination paper<select name="paper" data-submit><option value="">Select paper</option>{% for e in papers %}<option value="{{ e.pk }}" {% if e == paper %}selected{% endif %}>{{ e.subject.name }} · {{ e.start|time:"H:i" }} – {{ e.end|time:"H:i" }} · {{ e.academic_year.label }}</option>{% endfor %}</select></label><noscript><button>Select paper</button></noscript></form>{% endif %}</div>
 {% if error and not paper %}<p class="error">{{ error }}</p>{% endif %}{% if paper %}<form method="post">{% csrf_token %}<input type="hidden" name="version" value="{{ version }}"><label>Roll numbers (comma-separated)<input name="rolls" value="{{ rolls }}"></label>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}<div class="form-actions"><button class="primary">Save exclusions</button></div></form>{% endif %}</article>
+<form method="post">{% csrf_token %}<button class="primary" name="generation" value="preview">Generate Draft of SA</button></form>
 <article class="drop-area"><h2>Exclusion preview</h2><table><thead><tr><th>Class / Year</th><th>Examination paper</th><th>Students not included</th></tr></thead><tbody>
-{% for ex in preview %}<tr><td>{{ ex.exam.class_group.code }}</td><td>{{ ex.exam.subject.name }} · {{ ex.exam.start|time:"H:i" }}</td><td>{{ ex.enrollment.roll }}</td></tr>{% empty %}<tr><td colspan="3">No exclusions for this date.</td></tr>{% endfor %}</tbody></table></article>{% endblock %}
+{% for ex in preview %}<tr><td>{{ ex.exam.class_group.code }}</td><td>{{ ex.exam.subject.name }} · {{ ex.exam.start|time:"H:i" }}</td><td>{{ ex.enrollment.roll }}</td></tr>{% empty %}<tr><td colspan="3">No exclusions for this date.</td></tr>{% endfor %}</tbody></table>
+{% if generation_token %}<form method="post">{% csrf_token %}
+<input type="hidden" name="generation_token" value="{{ generation_token }}">
+<label><input type="checkbox" name="final" value="yes" required> This preview is final. | Total excluded: {{ preview|length }}</label>
+<div class="form-actions"><button class="primary" name="generation" value="confirm">Confirm &amp; Generate SA</button></div></form>{% endif %}
+</article>{% endblock %}

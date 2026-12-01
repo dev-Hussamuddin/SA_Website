@@ -49,14 +49,14 @@ Valid rows save automatically. The import summary reports duplicates and failure
 4. For a remainder of six or more, start a separate batch. For example, 66 students require a separate batch for the six remaining after two batches of 30.
 5. On the initial pass, place at most two batches in each suitable classroom.
 6. After two batches, move to the next suitable classroom even if seats remain vacant.
-7. Revisit vacant seats and introduce a third batch only as a last resort after all suitable classrooms have been utilized.
+7. Revisit vacant seats and introduce a third batch only as a last resort after all suitable classrooms have been utilized. A fourth simultaneous block is prohibited. Record every remaining candidate as unallocated for Admin resolution.
 8. Physical capacity is a hard limit. Allocate one student per bench. Room 106 is ineligible for both automatic and manual allocation.
 9. Allow at most two distinct academic classes per classroom. Several blocks can belong to one class, and a block may contain more than one class or subject within the room limit.
 10. Generate for the selected date. Papers sharing a room must start together. Reuse the room only after its last occupying exam ends. Include scheduled class members by default, honor exam-specific exclusions without reserving seats, and retain original rolls. Preserve continuous day-wide block numbering, one teacher per block, same-floor preference, historical shuffling support, and explicit unallocated records for Admin resolution.
 11. Minimizing vacant seats is not a primary objective. Room-use preferences must respect the initial two-batch pass.
 12. Keep allocation settings and decision rules modular so approved teacher feedback can be incorporated without rewriting the allocator.
 
-The 35-student cap supersedes the earlier 36-student exception and its examples for future allocation. The verified Phase 2 schema and historical revisions still reflect the earlier policy. Reconcile new-revision defaults, validation and boundary tests during the allocation algorithm phase while preserving historical publications.
+The 35-student cap supersedes the earlier 36-student exception and its examples for future allocation. Historical snapshots retain their recorded values. The engine enforces the current limits on new drafts. On the initial pass it compares usable seats under the two-block limit, then applies floor and shuffling preferences and prefers a closer capacity fit.
 
 ## Examination timetable management
 
@@ -90,3 +90,5 @@ During the generation phase, populate the Generate SA date dropdown from confirm
 ```
 
 These commands use an in-memory SQLite database for isolated verification.
+
+For production configuration, verification, and recovery, see the [deployment runbook](deploy/README.md).
