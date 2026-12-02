@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
+from apps.pdf_imports.classes import registered_code
 from apps.students.scanning import ocr_text
 
 
@@ -70,7 +71,7 @@ class TableReader:
             if not raw.strip() or re.fullmatch(r"\s*page\s+\d+(?:\s+of\s+\d+)?\s*", raw, re.I):
                 continue
             cells = [cell.strip() for cell in re.split(r"\s*\|\s*|\t+| {2,}", raw.strip())]
-            keys = [HEADERS.get(norm(c), self.codes.get(norm(c), "")) for c in cells]
+            keys = [HEADERS.get(norm(c), registered_code(c, self.codes.values())) for c in cells]
             if ("date" in keys or "time" in keys or "start" in keys) and (
                 "subject" in keys or any(c in self.codes.values() for c in keys)
             ):
@@ -167,7 +168,8 @@ def scan_timetable(path, codes):
             from apps.students.curriculum import semester
             headings=[line for line in text.splitlines() if semester(line) and not DATE.search(line) and "|" not in line]
             semesters={semester(line) for line in headings}
-            rows = reader.parse("\n".join(line for line in text.splitlines() if line not in headings))
+            rows = reader.parse("\n".join(line for line in text.splitlines() if line not in headings
+                and not re.match(r"^\s*exam(?:ination)? (?:name|type)\s*:", line, re.I)))
             if native_rows:
                 # Keep digital rows missed by OCR. Differences go through the same duplicate review.
                 keys = {tuple(norm(row[k]) for k in ("date","group","subject","start","end")) for row in rows}

@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from apps.examinations.models import Exam
 from apps.students.models import AcademicYear, ClassGroup, Enrollment, Student, Subject
-from .classes import class_key
+from .classes import class_key, registered_code
 from .models import ImportBatch, ImportRow
 
 
@@ -97,8 +97,8 @@ def finish(batch,actor):
     batch.save()
     for row in rows:
         key=row.extracted.get("class_code" if batch.kind=="students" else "group","")
-        matches=[g for g in groups if key and (g.code.casefold()==key.casefold() or
-                 (class_key(key) and class_key(g.code)==class_key(key)))]
+        resolved = registered_code(key, [g.code for g in groups])
+        matches = [g for g in groups if g.code == resolved]
         try:
             with transaction.atomic():
                 if row.extracted.get("file_error"):

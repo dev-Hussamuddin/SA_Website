@@ -8,7 +8,7 @@ from statistics import median
 import tempfile
 from pathlib import Path
 
-from apps.pdf_imports.classes import class_key
+from apps.pdf_imports.classes import class_key, registered_code
 
 
 def clusters(values):
@@ -96,7 +96,7 @@ def grid_records(data, words, codes, original=None):
                 if left<x<right and edges[0]<y<edges[1]:
                     candidates.append((x,y,word["h"]*height/word["pageHeight"],word["text"]))
             heading=joined(word_lines(candidates))
-            if class_key(heading):
+            if registered_code(heading, codes) or class_key(heading):
                 headers[index]=heading
     if not re.search(r"date",headers[0],re.I):
         return None
@@ -110,19 +110,20 @@ def grid_records(data, words, codes, original=None):
         sem=None if sem and alternate and alternate!=sem else sem or alternate
     if not re.search(r"exam",title,re.I) or re.search(r"practical|hall.ticket|lecture",title,re.I):
         return []
-    known={class_key(code):code for code in codes if class_key(code)}
+    def class_heading(text):
+        return registered_code(text, codes) or class_key(text)
     single=len(columns)==3 and "time" in headers[1].lower()
     group=""
     if single:
         for _,line in lines(0,width,0,columns[0][2][0]):
-            if key:=class_key(line):
-                group=known.get(key,key)
+            if key:=class_heading(line):
+                group=key
     def overlapping(col,y):
         return next((joined(cell(col,i)) for i in range(len(col[2])-1) if col[2][i]<=y<col[2][i+1]),"")
     records=[]
     categories=re.compile(r"^(?:AEC|VEC|IKS|OE|SEC|VSC|CC|Major|Minor)[ .:]*$",re.I)
     for j,col in enumerate(columns[2:] if single else columns[1:],2 if single else 1):
-        code=group if single else known.get(class_key(headers[j]),class_key(headers[j]))
+        code=group if single else class_heading(headers[j])
         for i in range(1,len(col[2])-1):
             y=(col[2][i]+col[2][i+1])/2
             date_cell=overlapping(columns[0],y)

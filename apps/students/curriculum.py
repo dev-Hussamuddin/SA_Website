@@ -1,29 +1,41 @@
 """Read semester columns and major/minor combinations from annual college lists."""
 import re
 
-from apps.pdf_imports.classes import class_key
+from apps.pdf_imports.classes import class_key, registered_code
 
 
 def key(text):
     return re.sub(r"[^a-z0-9]", "", text.casefold().replace("&","and").replace("defence","defense"))
 
 
+def semester_number(token):
+    token = token.upper()
+    if token.isascii() and token.isdecimal():
+        return int(token) if 0 < len(token) <= 3 and int(token) else None
+    if not re.fullmatch(r"X{0,3}(?:IX|IV|V?I{0,3})", token) or not token:
+        return None
+    values = {"I": 1, "V": 5, "X": 10}
+    return sum(-values[c] if i+1 < len(token) and values[c] < values[token[i+1]] else values[c]
+               for i,c in enumerate(token))
+
+
 def semester(text):
-    # In a labelled semester field OCR often reads Roman strokes as ones.
-    text=re.sub(r"(\bsem(?:ester)?\s+)([I1l]{2,3})\b", lambda m:m[1]+"I"*len(m[2]),text,flags=re.I)
-    match=re.search(r"\bsem(?:ester)?\s*[.:-]?\s*(VIII|VII|VI|IV|V|III|II|I|[1-8])\b",text,re.I)
+    match = re.search(r"\bsem(?:ester)?\s*[.:-]?\s*(\d+|[IVXil1]+)\b", text, re.I)
     if match:
-        token=match[1].upper()
-        return int(token) if token.isdigit() else ("I","II","III","IV","V","VI","VII","VIII").index(token)+1
+        token = match[1]
+        if not token.isdecimal():
+            token = token.upper().replace("L","I").replace("1","I")
+        return semester_number(token)
 
 
-def read_catalog(pages):
+def read_catalog(pages, codes=()):
     catalog=[]
     for text in pages:
         if not re.search(r"SUBJECT\s+SEM",text,re.I):
             continue
         lines=text.splitlines()
-        cls=next((class_key(line) for line in lines if class_key(line)),None)
+        groups = {registered_code(line, codes) or class_key(line) for line in lines} - {""}
+        cls = next(iter(groups)) if len(groups) == 1 else None
         active=[]
         for line in lines:
             markers=list(re.finditer(r"\bSEMESTER\s+(?:[IVX]+|\d+)\b",line,re.I))
@@ -50,7 +62,7 @@ def read_catalog(pages):
 
 
 def qualifications(row,catalog):
-    entries=[e for e in catalog if e["group"] and e["group"]==class_key(row["class_code"])]
+    entries=[e for e in catalog if e["group"] and e["group"] in (row["class_code"], class_key(row["class_code"]))]
     labels={key(k):v for k,v in row["subjects"].items()}
     def resolve(role):
         value=next((key(v) for k,v in labels.items() if k.startswith(role)),"")

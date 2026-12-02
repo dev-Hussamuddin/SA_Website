@@ -21,3 +21,15 @@ def class_key(value):
         if course == code or course.startswith(code + "SEMESTER"):
             return level[0] + code
     return ""
+
+def registered_code(value, codes):
+    """Return the registered spelling only for an unambiguous heading."""
+    heading = re.sub(r"^\s*class\s*[:–-]\s*", "", value, flags=re.I).strip()
+    exact = [code for code in codes if code.casefold() == heading.casefold()]
+    if len(exact) == 1:
+        return exact[0]
+    label = re.split(r"\s+sem(?:ester)?\.?\s*[:.-]?\s*(?:[ivxl]+|\d+)\b", heading, maxsplit=1, flags=re.I)[0]
+    def identity(text):
+        return class_key(text) or "".join(c for c in text.casefold() if c.isalnum())
+    matches = [code for code in codes if identity(code) == identity(label)]
+    return matches[0] if len(matches) == 1 else ""

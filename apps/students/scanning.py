@@ -63,8 +63,8 @@ def parse_page(text, codes, current_class):
         if re.search(r"\broll\s*(?:no\.?|number)?\s+(?:student\s+)?name\b", line, re.I):
             continue
         heading = re.sub(r"^class\s*[:\-]\s*", "", line, flags=re.I)
-        from apps.pdf_imports.classes import class_key
-        if key := class_key(heading):
+        from apps.pdf_imports.classes import class_key, registered_code
+        if key := registered_code(heading, codes.values()) or class_key(heading):
             current_class = key
             continue
         if heading.casefold() in codes:
@@ -89,7 +89,7 @@ def parse_page(text, codes, current_class):
 
 def roster_page(text, codes):
     """Read column offsets from the roster itself, including wrapped name cells."""
-    from apps.pdf_imports.classes import class_key
+    from apps.pdf_imports.classes import class_key, registered_code
     lines = text.splitlines()
     header = next((i for i, line in enumerate(lines)
                    if "ROLL" in line.upper() and "NAME OF THE STUDENT" in line.upper()), None)
@@ -100,7 +100,7 @@ def roster_page(text, codes):
     mother = label.find("MOTHER", name)
     if mother < 0:
         return None
-    headings = {class_key(line) for line in lines[:header]} - {""}
+    headings = {registered_code(line, codes.values()) or class_key(line) for line in lines[:header]} - {""}
     group = next(iter(headings)) if len(headings) == 1 else ""
     columns = [(m.start(), m.group().title()) for m in re.finditer(
         r"Major|Minor|Co-Curricular|Elective|VSC|SEC|AEC|OE|DSE|VEC|IKS", label, re.I)]
@@ -196,7 +196,7 @@ def scan_pdf(path, class_codes):
             raise ValidationError("Choose an unencrypted PDF containing 1–100 pages.")
         pages = [page.extract_text(extraction_mode="layout") or "" for page in reader.pages]
         from .curriculum import read_catalog, qualifications
-        catalog=read_catalog(pages)
+        catalog=read_catalog(pages, codes.values())
         roster = [roster_page(text, codes) for text in pages]
         if any(rows is not None for rows in roster):
             for number, rows in enumerate(roster, 1):

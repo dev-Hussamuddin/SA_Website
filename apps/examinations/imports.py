@@ -12,13 +12,14 @@ def scan_with_catalog(path, codes, year):
     mode, rows = scan_timetable(path, codes)
     catalog = defaultdict(set)
     sources = ImportRow.objects.filter(file__withdrawn_at__isnull=True, file__batch__academic_year=year,
-        file__batch__kind="students", supported_enrollment__isnull=False).values_list("extracted", flat=True)
-    for data in sources.iterator():
+        file__batch__kind="students", supported_enrollment__isnull=False).values_list("supported_enrollment__class_group__code", "extracted")
+    for code, data in sources.iterator():
         for semester, papers in data.get("curriculum", {}).items():
-            catalog[data.get("class_code"), semester].update(key(title) for _, title in papers)
+            catalog[code, semester].update(key(title) for _, title in papers)
     result = []
     for page, row in rows:
-        titles = catalog[row.get("group"), str(row.get("semester"))]
+        from apps.pdf_imports.classes import registered_code
+        titles = catalog[registered_code(row.get("group",""), codes), str(row.get("semester"))]
         lines = row.get("title_lines", [])
         @lru_cache(None)
         def splits(i):
